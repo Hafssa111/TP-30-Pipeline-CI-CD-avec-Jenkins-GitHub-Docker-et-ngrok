@@ -1,0 +1,39 @@
+pipeline {
+    agent any
+    tools {
+        maven 'maven'
+    }
+
+    stages {
+        stage('Git Clone') {
+            steps {
+                script {
+                    checkout([$class: 'GitSCM',
+                        branches: [[name: 'main']],
+                        userRemoteConfigs: [[url: 'https://github.com/lachgar/jenkins.git']]
+                    ])
+                }
+            }
+        }
+
+        stage('Build') {
+            steps {
+                bat 'mvn clean install'
+            }
+        }
+
+        stage('Create Docker Image') {
+            steps {
+                bat 'docker build -t lachgar/pos .'
+            }
+        }
+
+        stage('Run') {
+            steps {
+                script {
+                    bat "docker run --name test-pos -d -p 8585:8282 lachgar/pos"
+                }
+            }
+        }
+    }
+}
